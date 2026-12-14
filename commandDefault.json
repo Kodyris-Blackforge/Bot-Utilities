@@ -1,1 +1,6 @@
-
+{
+	{
+		"name":"##getbotcore",
+		"description":"Prints what this bot is running.)"
+	},
+}
