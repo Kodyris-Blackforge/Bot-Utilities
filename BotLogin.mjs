@@ -79,6 +79,18 @@ export class DBLink {
 		}
 		return {type: "unknown",interaction}
 	}
+	async #ReturnFlattened(interaction) {
+		let result = {};
+		for (const option of optionsArray) {
+		    if (option.options) {
+		        // It's a subcommand/group, recurse into its options
+		        result = { ...result, ...getOptionsFlattened(option.options) };
+		    } else {
+		        result[option.name] = option.value;
+		    }
+		}
+		return result;
+	}
 	#print(comp,fail,data) {
 		const NF = fail?" F":""
 		const FBM = fail?"Failure, Unknown":"Success"
@@ -142,33 +154,32 @@ export class DBLink {
 		}
 	}
 	async #whitelistgate() {
-		if (fs.existsSync(this.whitelist)) {
-			let file
-			let Created = false
-			try {
-				file = fsSync.existsSync(this.whitelistCFG)
-			} catch (err) {
-				this.print("WLManager",true,`File missing: '${this.whitelistCFG}' | Creating...`)
-				Created = true
-				await fs.writeFile(this.whitelistCFG,JSON.stringify({},null,4),'utf8')
-				this.print("WLManager",false,`Created file: '${this.whitelistCFG}'. Not enforcing whitelist.`)
-			}
-			if (Created) {return}
-			let allowedGuildsID = []
-			const FileContent = await fs.readFile(this.whitelistCFG,"utf-8")
-			allowedGuildsID = FileContent
-				.split(/\r?\n/)
-				.map(line => line.trim())
-				.filter(line => line.length > 0 && !line.startsWith('#')) //Comments
-			for (const [guildID,guild] of this.client.guilds.cache) {
-				if (!allowedGuildsID.includes(guildID)) {
-					try {
-						await guild.leave()
-					} catch(e) {
-						this.#print("WLManager",true,`Failed to leave guild '${guild.name}'. (${e}) `)
-					}
-					this.#print("WLNManager",false,`Left guild '${guild.name}'`)
+		if (!fs.existsSync(this.whitelist)) {return}
+		let file
+		let Created = false
+		try {
+			file = fsSync.existsSync(this.whitelistCFG)
+		} catch (err) {
+			this.print("WLManager",true,`File missing: '${this.whitelistCFG}' | Creating...`)
+			Created = true
+			await fs.writeFile(this.whitelistCFG,JSON.stringify({},null,4),'utf8')
+			this.print("WLManager",false,`Created file: '${this.whitelistCFG}'. Not enforcing whitelist.`)
+		}
+		if (Created) {return}
+		let allowedGuildsID = []
+		const FileContent = await fs.readFile(this.whitelistCFG,"utf-8")
+		allowedGuildsID = FileContent
+			.split(/\r?\n/)
+			.map(line => line.trim())
+			.filter(line => line.length > 0 && !line.startsWith('#')) //Comments
+		for (const [guildID,guild] of this.client.guilds.cache) {
+			if (!allowedGuildsID.includes(guildID)) {
+				try {
+					await guild.leave()
+				} catch(e) {
+					this.#print("WLManager",true,`Failed to leave guild '${guild.name}'. (${e}) `)
 				}
+				this.#print("WLNManager",false,`Left guild '${guild.name}'`)
 			}
 		}
 	}
@@ -207,6 +218,9 @@ export class DBLink {
 	}
 	get type(interaction) {
 		return this.#TypeCheck(interaction)
+	}
+	get dumpOptions(interaction) {
+		return this.#ReturnFlattened(interaction)
 	}
 	get botid() {
 		return this.botId
