@@ -109,18 +109,18 @@ export class DBLink {
 		}
 		this.#print("Env",false)
 	}
-	async #RegisterCommands() {
-		const cpath = path.join(this.mainDir,"cl.json")
+	async #RegisterCommands(fpath) {
+		let cpath = path.join(this.mainDir,`${fpath}.json`)
 		if (!fsSync.existsSync(cpath)) {
 			fs.writeFile(cpath,JSON.stringify([],null,4),'utf8')
-				.then(()=>this.#print("CmdReg",false,`Built a empty 'cl.json' template. Commands unchanged.`))
+				.then(()=>this.#print("CmdReg",false,`Built a empty '${path}.json' template. Commands unchanged.`))
 				.catch(()=>{})
 			return
 		}
 		try {
 			const rawData = await fs.readFile(cpath,'utf8');
 			if (!rawData.trim()) {
-				this.#print("CmdReg",false,"'cl.json' is empty.  Skipping Command Registry.")
+				this.#print("CmdReg",false,`'${fpath}.json' is empty.  Skipping Command Registry.`)
 				return;
 			}
 			const Hash = crypto.createHash('sha256').update(rawData).digest('hex')
@@ -154,7 +154,7 @@ export class DBLink {
 		}
 	}
 	async #whitelistgate() {
-		if (!fs.existsSync(this.whitelist)) {return}
+		if (!fsSync.existsSync(this.whitelist)) {return}
 		let file
 		let Created = false
 		try {
@@ -206,7 +206,7 @@ export class DBLink {
 			process.exit(1)
 		}
 		this.#resolveReady();
-		this.#RegisterCommands()
+		this.#RegisterCommands("cl") //Register `cl` as a baseline.
 		this.#whitelistgate()
 	}
 	async wait() {
@@ -216,11 +216,11 @@ export class DBLink {
 	get bot() {
 		return this.client
 	}
-	get type(interaction) {
-		return this.#TypeCheck(interaction)
+	get type() {
+		return this.#TypeCheck
 	}
-	get dumpOptions(interaction) {
-		return this.#ReturnFlattened(interaction)
+	get dumpOptions() {
+		return this.#ReturnFlattened
 	}
 	get botid() {
 		return this.botId
