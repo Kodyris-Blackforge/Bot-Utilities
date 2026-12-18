@@ -110,10 +110,11 @@ export class DBLink {
 		this.#print("Env",false)
 	}
 	async #RegisterCommands(fpath) {
+		if (!this.registerCommands) {return}
 		let cpath = path.join(this.mainDir,`${fpath}.json`)
 		if (!fsSync.existsSync(cpath)) {
 			fs.writeFile(cpath,JSON.stringify([],null,4),'utf8')
-				.then(()=>this.#print("CmdReg",false,`Built a empty '${path}.json' template. Commands unchanged.`))
+				.then(()=>this.#print("CmdReg",false,`Built a empty '${fpath}.json' template. Commands unchanged.`))
 				.catch(()=>{})
 			return
 		}
@@ -216,8 +217,8 @@ export class DBLink {
 	get bot() {
 		return this.client
 	}
-	get type() {
-		return this.#TypeCheck
+	async type(interaction) {
+		return await this.#TypeCheck(interaction);
 	}
 	get dumpOptions() {
 		return this.#ReturnFlattened
